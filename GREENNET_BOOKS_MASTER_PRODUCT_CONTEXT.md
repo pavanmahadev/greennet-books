@@ -105,8 +105,8 @@ Follow these principles throughout development:
 | Neon Auth | `@neon/auth` ^0.8.2 | ✅ Enabled & integrated (`/api/auth/[...path]`, `src/proxy.ts`, `/auth/*`, `src/shared/auth/session.ts`) |
 | Redis / BullMQ | — | ❌ Not installed |
 
-**Backend status:** **Phase 1 Backend Foundation is complete** and **Phase 2 Core Modules are built through Payments & Advances + Financial Reports + Credit/Debit Notes**: Neon PostgreSQL 18 (`gns-books` branch), Neon Auth (Managed Better Auth), Organization onboarding + 34-account default Chart of Accounts, multi-tenant Contacts (`Party` + `PartyRole` for Customers & Vendors), Double-Entry Accounting Engine (`/accounting/coa`, `/accounting/journals`), Products & Units (`/api/products`, `/api/units`), Inventory Engine (`/inventory/items`, `/inventory/warehouses`, `/inventory/movements`, weighted-average cost & transfers), Indian GST calculator (`src/modules/gst/calculator.ts`), Sales Invoices + Purchase Bills (`/sales/invoices`, `/purchases/bills`, `/api/transactions`), Payments, Receipts & Customer/Vendor Advances (`/sales/payments`, `/sales/advances`, `/purchases/payments`, `/purchases/advances`, `/api/payments`), **Financial Reports** (`/accounting/ledger`, `/accounting/trial-balance`, `/accounting/pnl`, `/accounting/balance-sheet`, `/taxation/gst-summary`, `/api/reports/*`), and **Credit Notes & Debit Notes** (`/sales/credit-notes`, `/purchases/debit-notes`, extended `/api/transactions*` — sales returns restore stock & reverse AR/Revenue/GST/COGS; purchase returns reduce stock & reverse AP/Expense/ITC) — all implemented and live.  
-**Next up in Phase 2:** **1) Expenses & Banking**, then **Phase 3: FarmerOne**.
+**Backend status:** **Phase 1 Backend Foundation is complete** and **Phase 2 Core Modules are built through Payments & Advances + Financial Reports + Credit/Debit Notes + Expenses**: Neon PostgreSQL 18 (`gns-books` branch), Neon Auth (Managed Better Auth), Organization onboarding + 34-account default Chart of Accounts, multi-tenant Contacts (`Party` + `PartyRole` for Customers & Vendors), Double-Entry Accounting Engine (`/accounting/coa`, `/accounting/journals`), Products & Units (`/api/products`, `/api/units`), Inventory Engine (`/inventory/items`, `/inventory/warehouses`, `/inventory/movements`, weighted-average cost & transfers), Indian GST calculator (`src/modules/gst/calculator.ts`), Sales Invoices + Purchase Bills (`/sales/invoices`, `/purchases/bills`, `/api/transactions`), Payments, Receipts & Customer/Vendor Advances (`/sales/payments`, `/sales/advances`, `/purchases/payments`, `/purchases/advances`, `/api/payments`), **Financial Reports** (`/accounting/ledger`, `/accounting/trial-balance`, `/accounting/pnl`, `/accounting/balance-sheet`, `/taxation/gst-summary`, `/api/reports/*`), **Credit Notes & Debit Notes** (`/sales/credit-notes`, `/purchases/debit-notes`, extended `/api/transactions*`), and **Expenses** (`/expenses`, `/expenses/categories`, `/api/expenses*` — 13 categories, approval workflow Draft→Submitted→Approved→Posted, GL posting with ITC, CSV export) — all implemented and live.  
+**Next up in Phase 2:** **1) Banking & Cash Transfers**, then **Phase 3: FarmerOne**.
 
 ### Repository Structure (Actual)
 
@@ -176,6 +176,7 @@ greennet-books/
             ├── modules/
             │   ├── accounting/             ✅ CoA seed, decimal money helpers, GL posting engine
             │   ├── contacts/               ✅ Party + PartyRole schema, repo, service
+            │   ├── expenses/               ✅ Expense entry, categories, approval workflow, GL posting with ITC
             │   ├── gst/                    ✅ Intra-state CGST/SGST & inter-state IGST calculator
             │   ├── inventory/              ✅ Stock balances, weighted-avg costing, transfers
             │   ├── organization/           ✅ Org onboarding, membership & switching
@@ -205,14 +206,14 @@ greennet-books/
 | Banking | ❌ Not implemented | Navigation declared only |
 | Accounting Engine | ✅ Core Ready | Single shared CoA + Double-Entry Journal engine (`/accounting/coa`, `/accounting/journals`) with idempotency, period lock & reversals; financial statements (GL/TB/P&L/BS) implemented |
 | Inventory | ✅ Core Implemented | `/inventory/items`, `/inventory/warehouses`, `/inventory/movements`, weighted-average cost, adjustments, wastage, transfers (`Warehouse`, `InventoryBalance`, `StockMovement`) |
-| Expenses | ❌ Not implemented | Navigation declared only |
+| Expenses | ✅ Implemented | `/expenses` (entry with 13 categories, approval workflow), `/expenses/categories` (category management), `/api/expenses*` (create, submit, approve, reject, post, void with GL posting & ITC); CSV export |
 | GST / Taxation | ⚠️ Calculation Engine Ready | Intra-state CGST+SGST & inter-state IGST calculation integrated on Invoices & Bills; GST Summary reports live; GSTR returns in Phase 2 |
 | Fixed Assets | ❌ Not implemented | Navigation declared only |
 | Financial Reports | ✅ Implemented | `/accounting/ledger` (running balance), `/accounting/trial-balance`, `/accounting/pnl`, `/accounting/balance-sheet`, `/taxation/gst-summary` with CSV export; `/api/reports/*` backend |
 | Authentication | ✅ Implemented | Neon Auth (`@neon/auth`), `/auth/*`, `src/proxy.ts` |
 | Multi-tenancy | ✅ Implemented | `Organization`, `Branch`, `OrganizationMember`, `gb_active_org`, `orgId` isolation |
 | Database / Prisma | ✅ Implemented | Neon Postgres 18 + Prisma `6.19.3` (4 migrations applied) |
-| API Routes | ⚠️ Phase 2 Active | `/api/auth/[...path]`, `/api/me`, `/api/organizations/*`, `/api/contacts/*`, `/api/accounting/*`, `/api/products/*`, `/api/units`, `/api/inventory/*`, `/api/transactions/*`, `/api/payments/*`, `/api/reports/*` |
+| API Routes | ⚠️ Phase 2 Active | `/api/auth/[...path]`, `/api/me`, `/api/organizations/*`, `/api/contacts/*`, `/api/accounting/*`, `/api/products/*`, `/api/units`, `/api/inventory/*`, `/api/transactions/*`, `/api/payments/*`, `/api/reports/*`, `/api/expenses*` |
 | FarmerOne module | ❌ Not implemented | — |
 | Textile module | ❌ Not implemented | — |
 | Any other industry | ❌ Not implemented | — |

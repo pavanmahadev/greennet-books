@@ -113,8 +113,8 @@ export const navigationConfig: NavGroup[] = [
     shortTitle: "Expenses",
     icon: IconReceipt,
     items: [
-      { title: "Expenses", href: "/expenses", isComingSoon: true },
-      { title: "Expense Categories", href: "/expenses/categories", isComingSoon: true },
+      { title: "Expenses", href: "/expenses" },
+      { title: "Expense Categories", href: "/expenses/categories" },
       { title: "Expense Approvals", href: "/expenses/approvals", isComingSoon: true },
     ],
   },

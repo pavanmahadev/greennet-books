@@ -165,6 +165,31 @@ enum PaymentStatus {
   VOID
 }
 
+enum ExpenseStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  POSTED
+  VOID
+}
+
+enum ExpenseCategoryType {
+  TRAVEL
+  MEALS
+  OFFICE_SUPPLIES
+  UTILITIES
+  RENT
+  MARKETING
+  PROFESSIONAL_SERVICES
+  SOFTWARE
+  EQUIPMENT
+  MAINTENANCE
+  INSURANCE
+  TAXES
+  OTHER
+}
+
 // ============================================================================
 // TENANT & IDENTITY (Organization, Branch, User, Membership)
 // ============================================================================
@@ -200,13 +225,16 @@ model Organization {
   accountingPeriods   AccountingPeriod[]
   journals            Journal[]
   auditLogs           AuditLog[]
-  subscription        OrganizationSubscription?
-  warehouses          Warehouse[]
-  inventoryBalances   InventoryBalance[]
-  stockMovements      StockMovement[]
-  transactions        Transaction[]
-  payments            Payment[]
-  paymentAllocations  PaymentAllocation[]
+  subscription          OrganizationSubscription?
+  warehouses            Warehouse[]
+  inventoryBalances     InventoryBalance[]
+  stockMovements        StockMovement[]
+  transactions          Transaction[]
+  payments              Payment[]
+  paymentAllocations    PaymentAllocation[]
+  expenseCategories     ExpenseCategory[]
+  expenses              Expense[]
+  expenseApprovals      ExpenseApproval[]
 }
 
 model Branch {
@@ -229,25 +257,27 @@ model Branch {
   warehouses   Warehouse[]
   transactions Transaction[]
   payments     Payment[]
+  expenses     Expense[]
 
   @@unique([orgId, code])
   @@index([orgId])
 }
 
 model User {
-  id            String       @id @default(uuid()) @db.Uuid
-  name          String       @db.VarChar(120)
-  email         String       @unique @db.VarChar(160)
-  mobile        String?      @db.VarChar(20)
-  passwordHash  String?      @db.VarChar(255)
-  isSuperAdmin  Boolean      @default(false)
-  status        RecordStatus @default(ACTIVE)
-  emailVerified DateTime?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  id                String       @id @default(uuid()) @db.Uuid
+  name              String       @db.VarChar(120)
+  email             String       @unique @db.VarChar(160)
+  mobile            String?      @db.VarChar(20)
+  passwordHash      String?      @db.VarChar(255)
+  isSuperAdmin      Boolean      @default(false)
+  status            RecordStatus @default(ACTIVE)
+  emailVerified     DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
 
-  memberships   OrganizationMember[]
-  auditLogs     AuditLog[]
+  memberships        OrganizationMember[]
+  auditLogs          AuditLog[]
+  expenseApprovals   ExpenseApproval[]
 }
 
 model OrganizationMember {
@@ -308,6 +338,7 @@ model Party {
   stockMovements StockMovement[]
   transactions   Transaction[]
   payments       Payment[]
+  expenses       Expense[]
 
   @@index([orgId, status])
   @@index([orgId, name])
@@ -489,12 +520,13 @@ model Account {
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
-  organization  Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  parentAccount Account?      @relation("AccountHierarchy", fields: [parentAccountId], references: [id])
-  childAccounts Account[]     @relation("AccountHierarchy")
-  journalLines  JournalLine[]
-  txLines       TransactionLine[]
-  payments      Payment[]
+  organization     Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  parentAccount    Account?      @relation("AccountHierarchy", fields: [parentAccountId], references: [id])
+  childAccounts    Account[]     @relation("AccountHierarchy")
+  journalLines     JournalLine[]
+  txLines          TransactionLine[]
+  payments         Payment[]
+  expenses         Expense[]
 
   @@unique([orgId, code])
   @@index([orgId, type])
@@ -547,6 +579,7 @@ model Journal {
   transactions    Transaction[]
   payments        Payment[]
   allocations     PaymentAllocation[]
+  expenses        Expense[]
 
   @@unique([orgId, journalNumber])
   @@unique([orgId, idempotencyKey])
@@ -710,6 +743,90 @@ model PaymentAllocation {
 
   @@index([orgId, paymentId])
   @@index([orgId, transactionId])
+}
+
+// ============================================================================
+// EXPENSES
+// ============================================================================
+
+model ExpenseCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  orgId       String   @db.Uuid
+  name        String   @db.VarChar(100)
+  type        ExpenseCategoryType
+  description String?  @db.VarChar(300)
+  isSystem    Boolean  @default(false)
+  status      RecordStatus @default(ACTIVE)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  expenses     Expense[]
+
+  @@unique([orgId, name])
+  @@index([orgId, status])
+}
+
+model Expense {
+  id              String       @id @default(uuid()) @db.Uuid
+  orgId           String       @db.Uuid
+  branchId        String?      @db.Uuid
+  categoryId      String       @db.Uuid
+  partyId         String?      @db.Uuid
+  settlementAccountId String   @db.Uuid
+  journalId       String?      @db.Uuid
+  expenseNumber   String       @db.VarChar(40)
+  expenseDate     DateTime     @db.Date
+  amount          Decimal      @db.Decimal(20, 4)
+  taxAmount       Decimal      @default(0) @db.Decimal(20, 4)
+  totalAmount     Decimal      @db.Decimal(20, 4)
+  description     String       @db.VarChar(500)
+  referenceNumber String?      @db.VarChar(80)
+  paymentMethod   PaymentMethod @default(CASH)
+  status          ExpenseStatus @default(DRAFT)
+  submittedBy     String?      @db.Uuid
+  submittedAt     DateTime?
+  approvedBy      String?      @db.Uuid
+  approvedAt      DateTime?
+  rejectedBy      String?      @db.Uuid
+  rejectedAt      DateTime?
+  rejectionReason String?      @db.VarChar(500)
+  createdBy       String?      @db.Uuid
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  organization        Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  branch              Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  category            ExpenseCategory @relation(fields: [categoryId], references: [id])
+  party               Party?        @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  settlementAccount   Account       @relation(fields: [settlementAccountId], references: [id])
+  journal             Journal?      @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  approvals           ExpenseApproval[]
+
+  @@unique([orgId, expenseNumber])
+  @@index([orgId, status])
+  @@index([orgId, categoryId])
+  @@index([orgId, expenseDate])
+  @@index([orgId, partyId])
+}
+
+model ExpenseApproval {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @db.Uuid
+  expenseId String   @db.Uuid
+  level     Int      @default(1)
+  approverId String  @db.Uuid
+  status    ExpenseStatus
+  comments  String?  @db.VarChar(500)
+  createdAt DateTime @default(now())
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  expense      Expense      @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  approver     User         @relation(fields: [approverId], references: [id])
+
+  @@unique([expenseId, level])
+  @@index([orgId, expenseId])
+  @@index([approverId])
 }
 
 // ============================================================================

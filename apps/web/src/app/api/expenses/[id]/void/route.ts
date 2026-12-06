@@ -1,0 +1,29 @@
+import { NextResponse } from "next/server";
+import { AuthError, requireTenantContext } from "@/shared/auth/session";
+import { ExpenseError, expenseService } from "@/modules/expenses/service";
+
+function handleError(err: unknown, fallback: string) {
+  if (err instanceof AuthError || err instanceof ExpenseError) {
+    return NextResponse.json(
+      { data: null, error: { message: err.message } },
+      { status: err.status }
+    );
+  }
+  console.error(fallback, err);
+  return NextResponse.json({ data: null, error: { message: fallback } }, { status: 500 });
+}
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { tenant } = await requireTenantContext();
+    const { id } = await params;
+
+    const expense = await expenseService.void(tenant, id);
+    return NextResponse.json({ data: expense, error: null });
+  } catch (err) {
+    return handleError(err, "Failed to void expense.");
+  }
+}
