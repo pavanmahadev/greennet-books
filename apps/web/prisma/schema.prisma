@@ -110,6 +110,27 @@ enum IndustryCode {
   SERVICES
 }
 
+enum FarmerOneSettlementStatus {
+  DRAFT
+  POSTED
+  PARTIAL
+  PAID
+  VOID
+}
+
+enum ProduceQualityGrade {
+  A
+  B
+  C
+  REJECTED
+}
+
+enum MarketRateType {
+  WHOLESALE
+  RETAIL
+  MINIMUM_SUPPORT_PRICE
+}
+
 enum StockMovementType {
   OPENING
   PURCHASE_IN
@@ -274,6 +295,12 @@ model Organization {
   bankReconciliations   BankReconciliation[]
   reconciliationItems   ReconciliationItem[]
   bankTransfers         BankTransfer[]
+  apmcMarkets           APMCMarket[]
+  qualityGrades         QualityGrade[]
+  marketRates           MarketRate[]
+  farmerProduce         FarmerProduce[]
+  farmerSettlements     FarmerSettlement[]
+  farmerAdvances        FarmerAdvance[]
 }
 
 model Branch {
@@ -296,11 +323,14 @@ model Branch {
   warehouses   Warehouse[]
   transactions Transaction[]
   payments     Payment[]
-  expenses     Expense[]
-  bankAccounts BankAccount[]
-  bankTransactions BankTransaction[]
-  bankReconciliations BankReconciliation[]
-  bankTransfers BankTransfer[]
+  expenses             Expense[]
+  bankAccounts         BankAccount[]
+  bankTransactions     BankTransaction[]
+  bankReconciliations  BankReconciliation[]
+  bankTransfers        BankTransfer[]
+  farmerProduce        FarmerProduce[]
+  farmerSettlements    FarmerSettlement[]
+  farmerAdvances       FarmerAdvance[]
 
   @@unique([orgId, code])
   @@index([orgId])
@@ -379,10 +409,13 @@ model Party {
   roles        PartyRole[]
   journalLines JournalLine[]
   stockMovements StockMovement[]
-  transactions   Transaction[]
-  payments       Payment[]
-  expenses       Expense[]
-  bankTransactions BankTransaction[]
+  transactions       Transaction[]
+  payments           Payment[]
+  expenses           Expense[]
+  bankTransactions   BankTransaction[]
+  farmerProduce      FarmerProduce[]
+  farmerSettlements  FarmerSettlement[]
+  farmerAdvances     FarmerAdvance[]
 
   @@index([orgId, status])
   @@index([orgId, name])
@@ -424,6 +457,8 @@ model Unit {
   conversionsTo   UnitConversion[] @relation("ToUnit")
   stockMovements  StockMovement[]
   txLines         TransactionLine[]
+  marketRates     MarketRate[]
+  produce         FarmerProduce[]
 
   @@index([orgId])
 }
@@ -466,6 +501,8 @@ model Product {
   balances     InventoryBalance[]
   movements    StockMovement[]
   txLines      TransactionLine[]
+  marketRates  MarketRate[]
+  produce      FarmerProduce[]
 
   @@index([orgId, status])
   @@index([orgId, name])
@@ -622,13 +659,15 @@ model Journal {
   reversals       Journal[]         @relation("JournalReversal")
   lines           JournalLine[]
   transactions    Transaction[]
-  payments        Payment[]
-  allocations     PaymentAllocation[]
-  expenses        Expense[]
-  bankTransactions BankTransaction[]
-  bankReconciliations BankReconciliation[]
-  bankTransfers   BankTransfer[]
-  reconciliationItems ReconciliationItem[]
+  payments               Payment[]
+  allocations            PaymentAllocation[]
+  expenses               Expense[]
+  bankTransactions       BankTransaction[]
+  bankReconciliations    BankReconciliation[]
+  bankTransfers          BankTransfer[]
+  reconciliationItems    ReconciliationItem[]
+  farmerSettlements      FarmerSettlement[]
+  farmerAdvances         FarmerAdvance[]
 
   @@unique([orgId, journalNumber])
   @@unique([orgId, idempotencyKey])
@@ -758,12 +797,13 @@ model Payment {
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
 
-  organization      Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  branch            Branch?             @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  party             Party               @relation(fields: [partyId], references: [id])
-  settlementAccount Account             @relation(fields: [settlementAccountId], references: [id])
-  journal           Journal?            @relation(fields: [journalId], references: [id], onDelete: SetNull)
-  allocations       PaymentAllocation[]
+  organization           Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  branch                 Branch?             @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  party                  Party               @relation(fields: [partyId], references: [id])
+  settlementAccount      Account             @relation(fields: [settlementAccountId], references: [id])
+  journal                Journal?            @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  allocations            PaymentAllocation[]
+  farmerSettlementPayments FarmerSettlement[] @relation("FarmerSettlementPayments")
 
   @@unique([orgId, paymentNumber])
   @@index([orgId, direction, status])
@@ -1042,6 +1082,200 @@ model BankTransfer {
   @@index([orgId, fromBankAccountId])
   @@index([orgId, toBankAccountId])
   @@index([orgId, transferDate])
+  @@index([orgId, status])
+}
+
+// ============================================================================
+// FARMERONE (Vegetable Commission Agent Module)
+// ============================================================================
+
+model APMCMarket {
+  id          String   @id @default(uuid()) @db.Uuid
+  orgId       String   @db.Uuid
+  name        String   @db.VarChar(120)
+  code        String   @db.VarChar(30)
+  address     String?  @db.VarChar(500)
+  stateName   String?  @db.VarChar(80)
+  stateCode   String?  @db.VarChar(4)
+  licenseNumber String? @db.VarChar(50)
+  contactPerson String? @db.VarChar(100)
+  contactPhone  String? @db.VarChar(20)
+  commissionRate Decimal @default(0) @db.Decimal(5, 2) // Percentage
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  marketRates MarketRate[]
+  produce     FarmerProduce[]
+  settlements FarmerSettlement[]
+
+  @@unique([orgId, code])
+  @@index([orgId, isActive])
+}
+
+model QualityGrade {
+  id          String   @id @default(uuid()) @db.Uuid
+  orgId       String   @db.Uuid
+  code        String   @db.VarChar(20)
+  name        String   @db.VarChar(60)
+  description String?  @db.VarChar(300)
+  priceAdjustment Decimal @default(0) @db.Decimal(5, 2) // Percentage adjustment from base rate
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  marketRates MarketRate[]
+  produce     FarmerProduce[]
+
+  @@unique([orgId, code])
+  @@index([orgId, isActive])
+}
+
+model MarketRate {
+  id              String   @id @default(uuid()) @db.Uuid
+  orgId           String   @db.Uuid
+  marketId        String   @db.Uuid
+  productId       String   @db.Uuid
+  qualityGradeId  String   @db.Uuid
+  rateType        MarketRateType
+  ratePerUnit     Decimal  @db.Decimal(20, 4)
+  unitId          String   @db.Uuid
+  effectiveDate   DateTime @db.Date
+  expiryDate      DateTime? @db.Date
+  source          String?  @db.VarChar(100) // e.g., "APMC", "Manual", "Government"
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  market       APMCMarket   @relation(fields: [marketId], references: [id])
+  product      Product      @relation(fields: [productId], references: [id])
+  qualityGrade QualityGrade @relation(fields: [qualityGradeId], references: [id])
+  unit         Unit         @relation(fields: [unitId], references: [id])
+
+  @@index([orgId, marketId, productId, qualityGradeId, effectiveDate])
+  @@index([orgId, productId, effectiveDate])
+}
+
+model FarmerProduce {
+  id                String   @id @default(uuid()) @db.Uuid
+  orgId             String   @db.Uuid
+  branchId          String?  @db.Uuid
+  farmerId          String   @db.Uuid
+  marketId          String?  @db.Uuid
+  productId         String   @db.Uuid
+  qualityGradeId    String   @db.Uuid
+  unitId            String   @db.Uuid
+  quantity          Decimal  @db.Decimal(20, 4)
+  grossWeight       Decimal  @db.Decimal(20, 4)
+  tareWeight        Decimal  @db.Decimal(20, 4)
+  netWeight         Decimal  @db.Decimal(20, 4)
+  moistureContent   Decimal? @db.Decimal(5, 2)
+  arrivalDate       DateTime @db.Date
+  lotNumber         String   @db.VarChar(40)
+  vehicleNumber     String?  @db.VarChar(20)
+  receivedBy        String?  @db.Uuid
+  notes             String?  @db.VarChar(500)
+  status            RecordStatus @default(ACTIVE)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  branch       Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  farmer       Party         @relation(fields: [farmerId], references: [id])
+  market       APMCMarket?   @relation(fields: [marketId], references: [id], onDelete: SetNull)
+  product      Product       @relation(fields: [productId], references: [id])
+  qualityGrade QualityGrade  @relation(fields: [qualityGradeId], references: [id])
+  unit         Unit          @relation(fields: [unitId], references: [id])
+  settlements  FarmerSettlement[]
+
+  @@index([orgId, farmerId, arrivalDate])
+  @@index([orgId, marketId, arrivalDate])
+  @@index([orgId, lotNumber])
+}
+
+model FarmerSettlement {
+  id                    String                   @id @default(uuid()) @db.Uuid
+  orgId                 String                   @db.Uuid
+  branchId              String?                  @db.Uuid
+  farmerId              String                   @db.Uuid
+  marketId              String?                  @db.Uuid
+  produceId             String?                  @db.Uuid
+  journalId             String?                  @db.Uuid
+  settlementNumber      String                   @db.VarChar(40)
+  settlementDate        DateTime                 @db.Date
+  settlementType        String                   @db.VarChar(30) // ADVANCE, FINAL, PARTIAL
+  grossAmount           Decimal                  @db.Decimal(20, 4)
+  commissionAmount      Decimal                  @default(0) @db.Decimal(20, 4)
+  commissionRate        Decimal                  @default(0) @db.Decimal(5, 2)
+  deductions            Decimal                  @default(0) @db.Decimal(20, 4)
+  deductionDetails      Json?
+  netAmount             Decimal                  @db.Decimal(20, 4)
+  amountPaid            Decimal                  @default(0) @db.Decimal(20, 4)
+  balanceDue            Decimal                  @db.Decimal(20, 4)
+  status                FarmerOneSettlementStatus @default(DRAFT)
+  paymentMethod         PaymentMethod            @default(CASH)
+  bankAccountId         String?                  @db.Uuid
+  referenceNumber       String?                  @db.VarChar(80)
+  chequeNumber          String?                  @db.VarChar(30)
+  notes                 String?                  @db.VarChar(1000)
+  createdBy             String?                  @db.Uuid
+  postedBy              String?                  @db.Uuid
+  postedAt              DateTime?
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  branch       Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  farmer       Party         @relation(fields: [farmerId], references: [id])
+  market       APMCMarket?   @relation(fields: [marketId], references: [id], onDelete: SetNull)
+  produce      FarmerProduce? @relation(fields: [produceId], references: [id], onDelete: SetNull)
+  journal      Journal?      @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  payments     Payment[]     @relation("FarmerSettlementPayments")
+  advances     FarmerAdvance[]
+
+  @@unique([orgId, settlementNumber])
+  @@index([orgId, farmerId, settlementDate])
+  @@index([orgId, status])
+  @@index([orgId, settlementType])
+}
+
+model FarmerAdvance {
+  id              String   @id @default(uuid()) @db.Uuid
+  orgId           String   @db.Uuid
+  branchId        String?  @db.Uuid
+  farmerId        String   @db.Uuid
+  settlementId    String?  @db.Uuid
+  journalId       String?  @db.Uuid
+  advanceNumber   String   @db.VarChar(40)
+  advanceDate     DateTime @db.Date
+  amount          Decimal  @db.Decimal(20, 4)
+  purpose         String   @db.VarChar(300) // SEEDS, FERTILIZER, EQUIPMENT, PERSONAL, OTHER
+  amountAdjusted  Decimal  @default(0) @db.Decimal(20, 4)
+  balanceOutstanding Decimal @db.Decimal(20, 4)
+  status          PaymentStatus @default(POSTED)
+  paymentMethod   PaymentMethod @default(CASH)
+  bankAccountId   String?  @db.Uuid
+  referenceNumber String?  @db.VarChar(80)
+  chequeNumber    String?  @db.VarChar(30)
+  notes           String?  @db.VarChar(1000)
+  createdBy       String?  @db.Uuid
+  postedBy        String?  @db.Uuid
+  postedAt        DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  branch       Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  farmer       Party         @relation(fields: [farmerId], references: [id])
+  settlement   FarmerSettlement? @relation(fields: [settlementId], references: [id], onDelete: SetNull)
+  journal      Journal?      @relation(fields: [journalId], references: [id], onDelete: SetNull)
+
+  @@unique([orgId, advanceNumber])
+  @@index([orgId, farmerId, advanceDate])
   @@index([orgId, status])
 }
 

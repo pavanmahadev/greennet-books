@@ -106,7 +106,8 @@ Follow these principles throughout development:
 | Redis / BullMQ | — | ❌ Not installed |
 
 **Backend status:** **Phase 1 Backend Foundation is complete** and **Phase 2 Core Modules are complete** (through Payments & Advances + Financial Reports + Credit/Debit Notes + Expenses + Banking): Neon PostgreSQL 18 (`gns-books` branch), Neon Auth (Managed Better Auth), Organization onboarding + 34-account default Chart of Accounts, multi-tenant Contacts (`Party` + `PartyRole` for Customers & Vendors), Double-Entry Accounting Engine (`/accounting/coa`, `/accounting/journals`), Products & Units (`/api/products`, `/api/units`), Inventory Engine (`/inventory/items`, `/inventory/warehouses`, `/inventory/movements`, weighted-average cost & transfers), Indian GST calculator (`src/modules/gst/calculator.ts`), Sales Invoices + Purchase Bills (`/sales/invoices`, `/purchases/bills`, `/api/transactions`), Payments, Receipts & Customer/Vendor Advances (`/sales/payments`, `/sales/advances`, `/purchases/payments`, `/purchases/advances`, `/api/payments`), **Financial Reports** (`/accounting/ledger`, `/accounting/trial-balance`, `/accounting/pnl`, `/accounting/balance-sheet`, `/taxation/gst-summary`, `/api/reports/*`), **Credit Notes & Debit Notes** (`/sales/credit-notes`, `/purchases/debit-notes`, extended `/api/transactions*`), **Expenses** (`/expenses`, `/expenses/categories`, `/api/expenses*` — 13 categories, approval workflow Draft→Submitted→Approved→Posted, GL posting with ITC, CSV export), and **Banking & Cash Management** (`/banking/accounts`, `/banking/transactions`, `/banking/reconciliations`, `/banking/transfers`, `/api/banking/*` — bank/cash accounts, transactions, reconciliation with auto-match, inter-account transfers with GL posting, CSV export) — all implemented and live.  
-**Next up:** **Phase 3: FarmerOne**.
+**Phase 3 — FarmerOne (Vegetable Commission Agent Module) is implemented:** Neon PostgreSQL 18 (`gns-books` branch), **FarmerOne Module** (`/farmerone/*`, `/api/farmerone/*` — APMC Markets, Quality Grades, Market Rates, Farmer Produce, Farmer Settlements, Farmer Advances with GL posting, CSV export) — implemented and live.  
+**Next up:** **FarmerOne Enhancements** (Produce quality tracking, settlement payment allocation, advance adjustment against settlements), **Additional Industry Modules** (Textile, Wholesale, Manufacturing).
 
 ### Repository Structure (Actual)
 
@@ -144,6 +145,7 @@ greennet-books/
             │   │   ├── inventory/          ✅ Items, Warehouses & Stock Movements pages
             │   │   ├── accounting/         ✅ Chart of Accounts, Journals, General Ledger, Trial Balance, P&L, Balance Sheet pages
             │   │   ├── banking/            ✅ Bank Accounts, Transactions, Reconciliations, Transfers pages
+            │   │   ├── farmerone/          ✅ APMC Markets, Quality Grades, Market Rates, Farmer Produce, Settlements, Advances
             │   │   └── guide/              ✅ User guide pages
             │   ├── api/
             │   │   ├── auth/[...path]/     ✅ Neon Auth catch-all handler
@@ -157,7 +159,8 @@ greennet-books/
             │   │   ├── payments/           ✅ Payments & Advances CRUD, apply & void
             │   │   ├── reports/            ✅ General Ledger, Trial Balance, P&L, Balance Sheet, GST Summary
             │   │   ├── transactions/       ✅ Invoices & Bills CRUD, post & void
-            │   │   └── banking/            ✅ Accounts, Transactions, Reconciliations, Transfers CRUD
+            │   │   ├── banking/            ✅ Accounts, Transactions, Reconciliations, Transfers CRUD
+            │   │   └── farmerone/          ✅ Markets, Quality Grades, Market Rates, Produce, Settlements, Advances CRUD
             │   ├── auth/                   ✅ Sign in, Sign up, Forgot & Reset password
             │   ├── onboarding/page.tsx     ✅ First-run organization setup
             │   ├── layout.tsx              ✅ Root layout
@@ -180,6 +183,7 @@ greennet-books/
             │   ├── banking/                ✅ Bank accounts, transactions, reconciliation, transfers with GL
             │   ├── contacts/               ✅ Party + PartyRole schema, repo, service
             │   ├── expenses/               ✅ Expense entry, categories, approval workflow, GL posting with ITC
+            │   ├── farmerone/              ✅ APMC Markets, Quality Grades, Market Rates, Produce, Settlements, Advances
             │   ├── gst/                    ✅ Intra-state CGST/SGST & inter-state IGST calculator
             │   ├── inventory/              ✅ Stock balances, weighted-avg costing, transfers
             │   ├── organization/           ✅ Org onboarding, membership & switching
@@ -216,8 +220,8 @@ greennet-books/
 | Authentication | ✅ Implemented | Neon Auth (`@neon/auth`), `/auth/*`, `src/proxy.ts` |
 | Multi-tenancy | ✅ Implemented | `Organization`, `Branch`, `OrganizationMember`, `gb_active_org`, `orgId` isolation |
 | Database / Prisma | ✅ Implemented | Neon Postgres 18 + Prisma `6.19.3` (4 migrations applied) |
-| API Routes | ⚠️ Phase 2 Active | `/api/auth/[...path]`, `/api/me`, `/api/organizations/*`, `/api/contacts/*`, `/api/accounting/*`, `/api/products/*`, `/api/units`, `/api/inventory/*`, `/api/transactions/*`, `/api/payments/*`, `/api/reports/*`, `/api/expenses*`, `/api/banking/*` |
-| FarmerOne module | ❌ Not implemented | — |
+| API Routes | ⚠️ Phase 2 Active | `/api/auth/[...path]`, `/api/me`, `/api/organizations/*`, `/api/contacts/*`, `/api/accounting/*`, `/api/products/*`, `/api/units`, `/api/inventory/*`, `/api/transactions/*`, `/api/payments/*`, `/api/reports/*`, `/api/expenses*`, `/api/banking/*`, `/api/farmerone/*` |
+| FarmerOne module | ✅ Implemented | `/farmerone/markets`, `/farmerone/quality-grades`, `/farmerone/market-rates`, `/farmerone/produce`, `/farmerone/settlements`, `/farmerone/advances` + `/api/farmerone/*` (CRUD, GL posting, CSV export) |
 | Textile module | ❌ Not implemented | — |
 | Any other industry | ❌ Not implemented | — |
 

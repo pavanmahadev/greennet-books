@@ -133,6 +133,19 @@ export const navigationConfig: NavGroup[] = [
     ],
   },
   {
+    title: "FarmerOne",
+    shortTitle: "Farmer1",
+    icon: IconPackages,
+    items: [
+      { title: "APMC Markets", href: "/farmerone/markets" },
+      { title: "Quality Grades", href: "/farmerone/quality-grades" },
+      { title: "Market Rates", href: "/farmerone/market-rates" },
+      { title: "Farmer Produce", href: "/farmerone/produce" },
+      { title: "Farmer Settlements", href: "/farmerone/settlements" },
+      { title: "Farmer Advances", href: "/farmerone/advances" },
+    ],
+  },
+  {
     title: "Fixed Assets",
     shortTitle: "Assets",
     icon: IconBuildingSkyscraper,

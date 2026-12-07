@@ -38,9 +38,18 @@ Welcome. This file ensures any coding agent (**OpenAI Codex**, **VS Code Copilot
   - **Credit Notes & Debit Notes** (`/sales/credit-notes`, `/purchases/debit-notes`, extended `/api/transactions*` — sales returns (restore stock, reverse AR/Revenue/GST/COGS) & purchase returns (reduce stock, reverse AP/Expense/ITC) with CSV export)
   - **Expenses** (`apps/web/src/modules/expenses/`, `/api/expenses*`, `/expenses`, `/expenses/categories` — expense entry with 13 categories, approval workflow (Draft → Submitted → Approved → Posted), GL posting with ITC, CSV export)
   - **Banking & Cash Management** (`apps/web/src/modules/banking/`, `/api/banking/*`, `/banking/accounts`, `/banking/transactions`, `/banking/reconciliations`, `/banking/transfers` — bank/cash accounts, transactions, reconciliation with auto-match, inter-account transfers with GL posting)
+- **Phase 3 — FarmerOne (Vegetable Commission Agent Module):**
+  - **APMC Markets** (`/farmerone/markets`) — market management with commission rates
+  - **Quality Grades** (`/farmerone/quality-grades`) — produce grading with price adjustments
+  - **Market Rates** (`/farmerone/market-rates`) — daily mandi rates by market, product, grade
+  - **Farmer Produce** (`/farmerone/produce`) — produce arrival recording with lot tracking
+  - **Farmer Settlements** (`/farmerone/settlements`) — commission-based settlements with GL posting
+  - **Farmer Advances** (`/farmerone/advances`) — advances to farmers for inputs
 
 ### Immediate Next Steps (Continue From Here)
-1. **Phase 3:** **FarmerOne** (Vegetable Commission Agent module built on top of Layer 1 Core `Party`, `Inventory`, `Transactions`, `Payments/Advances`, and shared `Accounting`)
+1. **FarmerOne Enhancements:** Produce quality tracking, settlement payment allocation, advance adjustment against settlements
+2. **Additional Industry Modules:** Textile, Wholesale, Manufacturing
+3. **Advanced Features:** Mobile app, offline sync, analytics dashboards
 
 ---
 
