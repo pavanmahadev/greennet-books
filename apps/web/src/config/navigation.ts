@@ -73,11 +73,11 @@ export const navigationConfig: NavGroup[] = [
     shortTitle: "Banking",
     icon: IconBuildingBank,
     items: [
-      { title: "Bank Accounts", href: "/banking/accounts", isComingSoon: true },
+      { title: "Bank Accounts", href: "/banking/accounts" },
       { title: "Cash Accounts", href: "/banking/cash", isComingSoon: true },
-      { title: "Bank Transactions", href: "/banking/transactions", isComingSoon: true },
-      { title: "Bank Reconciliation", href: "/banking/reconciliation", isComingSoon: true },
-      { title: "Transfers", href: "/banking/transfers", isComingSoon: true },
+      { title: "Bank Transactions", href: "/banking/transactions" },
+      { title: "Bank Reconciliation", href: "/banking/reconciliations" },
+      { title: "Transfers", href: "/banking/transfers" },
     ],
   },
   {

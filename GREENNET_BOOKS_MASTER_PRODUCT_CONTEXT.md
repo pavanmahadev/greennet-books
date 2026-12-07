@@ -105,8 +105,8 @@ Follow these principles throughout development:
 | Neon Auth | `@neon/auth` ^0.8.2 | ✅ Enabled & integrated (`/api/auth/[...path]`, `src/proxy.ts`, `/auth/*`, `src/shared/auth/session.ts`) |
 | Redis / BullMQ | — | ❌ Not installed |
 
-**Backend status:** **Phase 1 Backend Foundation is complete** and **Phase 2 Core Modules are built through Payments & Advances + Financial Reports + Credit/Debit Notes + Expenses**: Neon PostgreSQL 18 (`gns-books` branch), Neon Auth (Managed Better Auth), Organization onboarding + 34-account default Chart of Accounts, multi-tenant Contacts (`Party` + `PartyRole` for Customers & Vendors), Double-Entry Accounting Engine (`/accounting/coa`, `/accounting/journals`), Products & Units (`/api/products`, `/api/units`), Inventory Engine (`/inventory/items`, `/inventory/warehouses`, `/inventory/movements`, weighted-average cost & transfers), Indian GST calculator (`src/modules/gst/calculator.ts`), Sales Invoices + Purchase Bills (`/sales/invoices`, `/purchases/bills`, `/api/transactions`), Payments, Receipts & Customer/Vendor Advances (`/sales/payments`, `/sales/advances`, `/purchases/payments`, `/purchases/advances`, `/api/payments`), **Financial Reports** (`/accounting/ledger`, `/accounting/trial-balance`, `/accounting/pnl`, `/accounting/balance-sheet`, `/taxation/gst-summary`, `/api/reports/*`), **Credit Notes & Debit Notes** (`/sales/credit-notes`, `/purchases/debit-notes`, extended `/api/transactions*`), and **Expenses** (`/expenses`, `/expenses/categories`, `/api/expenses*` — 13 categories, approval workflow Draft→Submitted→Approved→Posted, GL posting with ITC, CSV export) — all implemented and live.  
-**Next up in Phase 2:** **1) Banking & Cash Transfers**, then **Phase 3: FarmerOne**.
+**Backend status:** **Phase 1 Backend Foundation is complete** and **Phase 2 Core Modules are complete** (through Payments & Advances + Financial Reports + Credit/Debit Notes + Expenses + Banking): Neon PostgreSQL 18 (`gns-books` branch), Neon Auth (Managed Better Auth), Organization onboarding + 34-account default Chart of Accounts, multi-tenant Contacts (`Party` + `PartyRole` for Customers & Vendors), Double-Entry Accounting Engine (`/accounting/coa`, `/accounting/journals`), Products & Units (`/api/products`, `/api/units`), Inventory Engine (`/inventory/items`, `/inventory/warehouses`, `/inventory/movements`, weighted-average cost & transfers), Indian GST calculator (`src/modules/gst/calculator.ts`), Sales Invoices + Purchase Bills (`/sales/invoices`, `/purchases/bills`, `/api/transactions`), Payments, Receipts & Customer/Vendor Advances (`/sales/payments`, `/sales/advances`, `/purchases/payments`, `/purchases/advances`, `/api/payments`), **Financial Reports** (`/accounting/ledger`, `/accounting/trial-balance`, `/accounting/pnl`, `/accounting/balance-sheet`, `/taxation/gst-summary`, `/api/reports/*`), **Credit Notes & Debit Notes** (`/sales/credit-notes`, `/purchases/debit-notes`, extended `/api/transactions*`), **Expenses** (`/expenses`, `/expenses/categories`, `/api/expenses*` — 13 categories, approval workflow Draft→Submitted→Approved→Posted, GL posting with ITC, CSV export), and **Banking & Cash Management** (`/banking/accounts`, `/banking/transactions`, `/banking/reconciliations`, `/banking/transfers`, `/api/banking/*` — bank/cash accounts, transactions, reconciliation with auto-match, inter-account transfers with GL posting, CSV export) — all implemented and live.  
+**Next up:** **Phase 3: FarmerOne**.
 
 ### Repository Structure (Actual)
 
@@ -143,6 +143,7 @@ greennet-books/
             │   │   │   └── advances/       ✅ Customer Advances page
             │   │   ├── inventory/          ✅ Items, Warehouses & Stock Movements pages
             │   │   ├── accounting/         ✅ Chart of Accounts, Journals, General Ledger, Trial Balance, P&L, Balance Sheet pages
+            │   │   ├── banking/            ✅ Bank Accounts, Transactions, Reconciliations, Transfers pages
             │   │   └── guide/              ✅ User guide pages
             │   ├── api/
             │   │   ├── auth/[...path]/     ✅ Neon Auth catch-all handler
@@ -155,7 +156,8 @@ greennet-books/
             │   │   ├── inventory/          ✅ Warehouses, balances, movements & transfers
             │   │   ├── payments/           ✅ Payments & Advances CRUD, apply & void
             │   │   ├── reports/            ✅ General Ledger, Trial Balance, P&L, Balance Sheet, GST Summary
-            │   │   └── transactions/       ✅ Invoices & Bills CRUD, post & void
+            │   │   ├── transactions/       ✅ Invoices & Bills CRUD, post & void
+            │   │   └── banking/            ✅ Accounts, Transactions, Reconciliations, Transfers CRUD
             │   ├── auth/                   ✅ Sign in, Sign up, Forgot & Reset password
             │   ├── onboarding/page.tsx     ✅ First-run organization setup
             │   ├── layout.tsx              ✅ Root layout
@@ -175,6 +177,7 @@ greennet-books/
             ├── lib/                        ✅ Auth helpers, formatters (INR, GSTIN), motion, utils
             ├── modules/
             │   ├── accounting/             ✅ CoA seed, decimal money helpers, GL posting engine
+            │   ├── banking/                ✅ Bank accounts, transactions, reconciliation, transfers with GL
             │   ├── contacts/               ✅ Party + PartyRole schema, repo, service
             │   ├── expenses/               ✅ Expense entry, categories, approval workflow, GL posting with ITC
             │   ├── gst/                    ✅ Intra-state CGST/SGST & inter-state IGST calculator
@@ -203,7 +206,7 @@ greennet-books/
 | Vendors / Suppliers | ✅ Implemented | `/purchases/vendors` using shared `/api/contacts?role=SUPPLIER` (`Party` + `PartyRole`) |
 | Sales (Invoices etc.) | ✅ Invoices, Credit Notes & Payments Ready | `/sales/invoices`, `/sales/credit-notes`, `/sales/payments`, `/sales/advances` + `/api/transactions` & `/api/payments` (GST, stock, AR, Customer Advances, returns reversal) |
 | Purchases | ✅ Bills, Debit Notes & Payments Ready | `/purchases/bills`, `/purchases/debit-notes`, `/purchases/payments`, `/purchases/advances` + `/api/transactions` & `/api/payments` (ITC, weighted-avg stock, AP, Vendor Advances, returns reversal) |
-| Banking | ❌ Not implemented | Navigation declared only |
+| Banking & Cash Mgmt | ✅ Implemented | `/banking/accounts` (bank/cash accounts), `/banking/transactions` (deposits/withdrawals/transfers), `/banking/reconciliations` (statement matching with auto-match), `/banking/transfers` (inter-account transfers with GL posting); CSV export |
 | Accounting Engine | ✅ Core Ready | Single shared CoA + Double-Entry Journal engine (`/accounting/coa`, `/accounting/journals`) with idempotency, period lock & reversals; financial statements (GL/TB/P&L/BS) implemented |
 | Inventory | ✅ Core Implemented | `/inventory/items`, `/inventory/warehouses`, `/inventory/movements`, weighted-average cost, adjustments, wastage, transfers (`Warehouse`, `InventoryBalance`, `StockMovement`) |
 | Expenses | ✅ Implemented | `/expenses` (entry with 13 categories, approval workflow), `/expenses/categories` (category management), `/api/expenses*` (create, submit, approve, reject, post, void with GL posting & ITC); CSV export |
@@ -213,7 +216,7 @@ greennet-books/
 | Authentication | ✅ Implemented | Neon Auth (`@neon/auth`), `/auth/*`, `src/proxy.ts` |
 | Multi-tenancy | ✅ Implemented | `Organization`, `Branch`, `OrganizationMember`, `gb_active_org`, `orgId` isolation |
 | Database / Prisma | ✅ Implemented | Neon Postgres 18 + Prisma `6.19.3` (4 migrations applied) |
-| API Routes | ⚠️ Phase 2 Active | `/api/auth/[...path]`, `/api/me`, `/api/organizations/*`, `/api/contacts/*`, `/api/accounting/*`, `/api/products/*`, `/api/units`, `/api/inventory/*`, `/api/transactions/*`, `/api/payments/*`, `/api/reports/*`, `/api/expenses*` |
+| API Routes | ⚠️ Phase 2 Active | `/api/auth/[...path]`, `/api/me`, `/api/organizations/*`, `/api/contacts/*`, `/api/accounting/*`, `/api/products/*`, `/api/units`, `/api/inventory/*`, `/api/transactions/*`, `/api/payments/*`, `/api/reports/*`, `/api/expenses*`, `/api/banking/*` |
 | FarmerOne module | ❌ Not implemented | — |
 | Textile module | ❌ Not implemented | — |
 | Any other industry | ❌ Not implemented | — |

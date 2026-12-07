@@ -37,10 +37,10 @@ Welcome. This file ensures any coding agent (**OpenAI Codex**, **VS Code Copilot
   - **Financial Reports** (`apps/web/src/modules/reports/`, `/api/reports/*`, `/accounting/ledger`, `/accounting/trial-balance`, `/accounting/pnl`, `/accounting/balance-sheet`, `/taxation/gst-summary` — General Ledger with running balance, Trial Balance, P&L, Balance Sheet, GST intra-state/inter-state summaries with CSV export)
   - **Credit Notes & Debit Notes** (`/sales/credit-notes`, `/purchases/debit-notes`, extended `/api/transactions*` — sales returns (restore stock, reverse AR/Revenue/GST/COGS) & purchase returns (reduce stock, reverse AP/Expense/ITC) with CSV export)
   - **Expenses** (`apps/web/src/modules/expenses/`, `/api/expenses*`, `/expenses`, `/expenses/categories` — expense entry with 13 categories, approval workflow (Draft → Submitted → Approved → Posted), GL posting with ITC, CSV export)
+  - **Banking & Cash Management** (`apps/web/src/modules/banking/`, `/api/banking/*`, `/banking/accounts`, `/banking/transactions`, `/banking/reconciliations`, `/banking/transfers` — bank/cash accounts, transactions, reconciliation with auto-match, inter-account transfers with GL posting)
 
 ### Immediate Next Steps (Continue From Here)
-1. **Phase 2 Remaining:** **Banking & Cash Transfers**
-2. **Phase 3:** **FarmerOne** (Vegetable Commission Agent module built on top of Layer 1 Core `Party`, `Inventory`, `Transactions`, `Payments/Advances`, and shared `Accounting`)
+1. **Phase 3:** **FarmerOne** (Vegetable Commission Agent module built on top of Layer 1 Core `Party`, `Inventory`, `Transactions`, `Payments/Advances`, and shared `Accounting`)
 
 ---
 

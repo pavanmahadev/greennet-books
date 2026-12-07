@@ -190,6 +190,40 @@ enum ExpenseCategoryType {
   OTHER
 }
 
+enum BankAccountType {
+  CHECKING
+  SAVINGS
+  CURRENT
+  OVERDRAFT
+  FIXED_DEPOSIT
+  RECURRING_DEPOSIT
+  CASH
+}
+
+enum BankTransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  TRANSFER_IN
+  TRANSFER_OUT
+  INTEREST
+  FEE
+  TAX
+  ADJUSTMENT
+}
+
+enum ReconciliationStatus {
+  UNRECONCILED
+  RECONCILED
+  DISPUTED
+}
+
+enum TransferStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
 // ============================================================================
 // TENANT & IDENTITY (Organization, Branch, User, Membership)
 // ============================================================================
@@ -235,6 +269,11 @@ model Organization {
   expenseCategories     ExpenseCategory[]
   expenses              Expense[]
   expenseApprovals      ExpenseApproval[]
+  bankAccounts          BankAccount[]
+  bankTransactions      BankTransaction[]
+  bankReconciliations   BankReconciliation[]
+  reconciliationItems   ReconciliationItem[]
+  bankTransfers         BankTransfer[]
 }
 
 model Branch {
@@ -258,6 +297,10 @@ model Branch {
   transactions Transaction[]
   payments     Payment[]
   expenses     Expense[]
+  bankAccounts BankAccount[]
+  bankTransactions BankTransaction[]
+  bankReconciliations BankReconciliation[]
+  bankTransfers BankTransfer[]
 
   @@unique([orgId, code])
   @@index([orgId])
@@ -339,6 +382,7 @@ model Party {
   transactions   Transaction[]
   payments       Payment[]
   expenses       Expense[]
+  bankTransactions BankTransaction[]
 
   @@index([orgId, status])
   @@index([orgId, name])
@@ -527,6 +571,7 @@ model Account {
   txLines          TransactionLine[]
   payments         Payment[]
   expenses         Expense[]
+  bankAccounts     BankAccount[]
 
   @@unique([orgId, code])
   @@index([orgId, type])
@@ -580,6 +625,10 @@ model Journal {
   payments        Payment[]
   allocations     PaymentAllocation[]
   expenses        Expense[]
+  bankTransactions BankTransaction[]
+  bankReconciliations BankReconciliation[]
+  bankTransfers   BankTransfer[]
+  reconciliationItems ReconciliationItem[]
 
   @@unique([orgId, journalNumber])
   @@unique([orgId, idempotencyKey])
@@ -827,6 +876,173 @@ model ExpenseApproval {
   @@unique([expenseId, level])
   @@index([orgId, expenseId])
   @@index([approverId])
+}
+
+// ============================================================================
+// BANKING & CASH MANAGEMENT
+// ============================================================================
+
+model BankAccount {
+  id              String          @id @default(uuid()) @db.Uuid
+  orgId           String          @db.Uuid
+  branchId        String?         @db.Uuid
+  accountId       String          @db.Uuid
+  name            String          @db.VarChar(120)
+  code            String          @db.VarChar(30)
+  type            BankAccountType
+  bankName        String?         @db.VarChar(120)
+  branchName      String?         @db.VarChar(120)
+  accountNumber   String?         @db.VarChar(40)
+  ifscCode        String?         @db.VarChar(20)
+  micrCode        String?         @db.VarChar(20)
+  currency        String          @default("INR") @db.VarChar(3)
+  openingBalance  Decimal         @default(0) @db.Decimal(20, 4)
+  currentBalance  Decimal         @default(0) @db.Decimal(20, 4)
+  isDefault       Boolean         @default(false)
+  status          RecordStatus    @default(ACTIVE)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  organization    Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  branch          Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  account         Account         @relation(fields: [accountId], references: [id])
+  transactions    BankTransaction[]
+  transfersFrom   BankTransfer[]  @relation("FromBankAccount")
+  transfersTo     BankTransfer[]  @relation("ToBankAccount")
+  reconciliations BankReconciliation[]
+
+  @@unique([orgId, code])
+  @@unique([orgId, accountId])
+  @@index([orgId, status])
+  @@index([orgId, type])
+}
+
+model BankTransaction {
+  id                  String               @id @default(uuid()) @db.Uuid
+  orgId               String               @db.Uuid
+  branchId            String?              @db.Uuid
+  bankAccountId       String               @db.Uuid
+  journalId           String?              @db.Uuid
+  transactionNumber   String               @db.VarChar(40)
+  type                BankTransactionType
+  transactionDate     DateTime             @db.Date
+  valueDate           DateTime?            @db.Date
+  amount              Decimal              @db.Decimal(20, 4)
+  balanceAfter        Decimal              @db.Decimal(20, 4)
+  description         String               @db.VarChar(500)
+  referenceNumber     String?              @db.VarChar(80)
+  chequeNumber        String?              @db.VarChar(30)
+  partyId             String?              @db.Uuid
+  reconciliationStatus ReconciliationStatus @default(UNRECONCILED)
+  reconciledAt        DateTime?
+  reconciledBy        String?              @db.Uuid
+  status              PaymentStatus        @default(POSTED)
+  createdBy           String?              @db.Uuid
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  organization        Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  branch              Branch?              @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  bankAccount         BankAccount          @relation(fields: [bankAccountId], references: [id])
+  journal             Journal?             @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  party               Party?               @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  reconciliationItems ReconciliationItem[]
+
+  @@unique([orgId, transactionNumber])
+  @@index([orgId, bankAccountId])
+  @@index([orgId, transactionDate])
+  @@index([orgId, reconciliationStatus])
+  @@index([orgId, status])
+}
+
+model BankReconciliation {
+  id                  String   @id @default(uuid()) @db.Uuid
+  orgId               String   @db.Uuid
+  branchId            String?  @db.Uuid
+  bankAccountId       String   @db.Uuid
+  journalId           String?  @db.Uuid
+  reconciliationNumber String   @db.VarChar(40)
+  periodStart         DateTime @db.Date
+  periodEnd           DateTime @db.Date
+  statementBalance    Decimal  @db.Decimal(20, 4)
+  bookBalance         Decimal  @db.Decimal(20, 4)
+  difference          Decimal  @default(0) @db.Decimal(20, 4)
+  status              ReconciliationStatus @default(UNRECONCILED)
+  reconciledBy        String?  @db.Uuid
+  reconciledAt        DateTime?
+  notes               String?  @db.VarChar(1000)
+  createdBy           String?  @db.Uuid
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  organization    Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  branch          Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  bankAccount     BankAccount     @relation(fields: [bankAccountId], references: [id])
+  journal         Journal?        @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  items           ReconciliationItem[]
+
+  @@unique([orgId, reconciliationNumber])
+  @@index([orgId, bankAccountId])
+  @@index([orgId, periodEnd])
+}
+
+model ReconciliationItem {
+  id                  String   @id @default(uuid()) @db.Uuid
+  orgId               String   @db.Uuid
+  reconciliationId    String   @db.Uuid
+  bankTransactionId   String?  @db.Uuid
+  journalId           String?  @db.Uuid
+  type                String   @db.VarChar(20) // BANK_TXN, JOURNAL
+  amount              Decimal  @db.Decimal(20, 4)
+  isMatched           Boolean  @default(false)
+  matchedAt           DateTime?
+  matchedBy           String?  @db.Uuid
+  createdAt           DateTime @default(now())
+
+  organization        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  reconciliation      BankReconciliation @relation(fields: [reconciliationId], references: [id], onDelete: Cascade)
+  bankTransaction     BankTransaction? @relation(fields: [bankTransactionId], references: [id], onDelete: SetNull)
+  journal             Journal?         @relation(fields: [journalId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, reconciliationId])
+  @@index([orgId, bankTransactionId])
+  @@index([orgId, journalId])
+}
+
+model BankTransfer {
+  id              String       @id @default(uuid()) @db.Uuid
+  orgId           String       @db.Uuid
+  branchId        String?      @db.Uuid
+  fromBankAccountId String     @db.Uuid
+  toBankAccountId   String     @db.Uuid
+  journalId       String?      @db.Uuid
+  transferNumber  String       @db.VarChar(40)
+  transferDate    DateTime     @db.Date
+  amount          Decimal      @db.Decimal(20, 4)
+  feeAmount       Decimal      @default(0) @db.Decimal(20, 4)
+  description     String       @db.VarChar(500)
+  referenceNumber String?      @db.VarChar(80)
+  status          TransferStatus @default(PENDING)
+  initiatedBy     String?      @db.Uuid
+  initiatedAt     DateTime?
+  completedBy     String?      @db.Uuid
+  completedAt     DateTime?
+  failedReason    String?      @db.VarChar(500)
+  createdBy       String?      @db.Uuid
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  organization    Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  branch          Branch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  fromBankAccount BankAccount    @relation("FromBankAccount", fields: [fromBankAccountId], references: [id])
+  toBankAccount   BankAccount    @relation("ToBankAccount", fields: [toBankAccountId], references: [id])
+  journal         Journal?       @relation(fields: [journalId], references: [id], onDelete: SetNull)
+
+  @@unique([orgId, transferNumber])
+  @@index([orgId, fromBankAccountId])
+  @@index([orgId, toBankAccountId])
+  @@index([orgId, transferDate])
+  @@index([orgId, status])
 }
 
 // ============================================================================
